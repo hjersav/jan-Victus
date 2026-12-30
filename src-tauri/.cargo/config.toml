@@ -1,0 +1,8 @@
+[env]
+# workaround needed to prevent `STATUS_ENTRYPOINT_NOT_FOUND` error in tests
+# see https://github.com/tauri-apps/tauri/pull/4383#issuecomment-1212221864
+__TAURI_WORKSPACE__ = "true"
+
+# HP Victus 15-fa1xxx: Intel 13th Gen Raptor Lake (AVX2 + AVX-VNNI, no AVX-512)
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=raptorlake"]

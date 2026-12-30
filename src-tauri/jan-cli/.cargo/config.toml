@@ -1,0 +1,10 @@
+# Redirect build output into the desktop crate's target dir so the produced
+# `jan` binary lands at src-tauri/target/release/jan, the path every CLI build
+# script and CI template already expects. jan-cli is standalone (not a workspace
+# member), so without this it would build into jan-cli/target instead.
+[build]
+target-dir = "../target"
+
+# HP Victus 15-fa1xxx: Intel 13th Gen Raptor Lake (AVX2 + AVX-VNNI, no AVX-512)
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=raptorlake"]

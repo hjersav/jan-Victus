@@ -1,0 +1,23 @@
+[package]
+name = "tauri-plugin-hardware"
+version = "0.8.3"
+authors = ["Jan <service@jan.ai>"]
+description = "Lightweight Linux+NVML hardware info and D3cold-safe GPU monitoring for HP Victus 15-fa1xxx"
+license = "Apache-2.0"
+repository = "https://github.com/janhq/jan"
+edition = "2021"
+rust-version = "1.77.2"
+exclude = ["/examples", "/dist-js", "/guest-js", "/node_modules"]
+links = "tauri-plugin-hardware"
+
+[dependencies]
+libc = "0.2"
+log = "0.4"
+nvml-wrapper = "0.10.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sysinfo = "0.34.2"
+tauri = { version = "2.5.0", default-features = false, features = ["test"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2.3.1", features = ["build"] }
