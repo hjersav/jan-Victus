@@ -17,6 +17,7 @@ WEBVIEW_DIR="$HOME/.local/share/jan.ai.app"
 MODE=""
 SKIP_BUILD=0
 BUILD_DIR=""
+CUDA_DIR=""
 
 usage() {
   cat <<'EOF'
@@ -28,6 +29,7 @@ Options:
   --update-engine    Rebuild only jan-llama-worker and stage it directly into the installed app dir
   --update-app       Rebuild only web-app + Jan-Desktop and replace the installed binary (keeps engine intact)
   --build-dir=<path> Put temporary CMake, Cargo target, Yarn cache, and TMPDIR files under <path> (e.g. HDD)
+  --cuda-dir=<path>  Use/install the CUDA Toolkit at <path> instead of keeping it on /opt/cuda (e.g. HDD)
   --uninstall        Uninstall Jan-Victus (with interactive user-data preservation choices)
   --skip-build       Skip compiling and install already-built artifacts
   -h, --help         Show this help message
@@ -43,6 +45,7 @@ for arg in "$@"; do
     --update-engine) MODE="update-engine" ;;
     --update-app) MODE="update-app" ;;
     --build-dir=*) BUILD_DIR="${arg#--build-dir=}" ;;
+    --cuda-dir=*) CUDA_DIR="${arg#--cuda-dir=}" ;;
     --uninstall) MODE="uninstall" ;;
     --skip-build) SKIP_BUILD=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -63,6 +66,14 @@ apply_build_dir() {
 }
 
 ensure_cuda_path() {
+  if [ -n "$CUDA_DIR" ] && [ -x "$CUDA_DIR/bin/nvcc" ]; then
+    export PATH="$CUDA_DIR/bin:$PATH"
+    export CUDA_HOME="$CUDA_DIR"
+    export CUDA_PATH="$CUDA_DIR"
+    export CUDAToolkit_ROOT="$CUDA_DIR"
+    return 0
+  fi
+
   if ! command -v nvcc >/dev/null 2>&1; then
     for cand in /opt/cuda/bin /usr/local/cuda/bin; do
       if [ -x "$cand/nvcc" ]; then
@@ -73,6 +84,31 @@ ensure_cuda_path() {
       fi
     done
   fi
+}
+
+relocate_cuda_to_dir() {
+  local target="$1"
+  [ -n "$target" ] || return 0
+  if [[ "$target" != /* ]]; then
+    echo "Error: --cuda-dir must be an absolute path (got '$target')." >&2
+    exit 1
+  fi
+  if [ ! -d /opt/cuda ] || [ -L /opt/cuda ]; then
+    return 0
+  fi
+
+  echo "==> Moving /opt/cuda to $target (and symlinking /opt/cuda -> $target)..."
+  sudo mkdir -p "$(dirname "$target")"
+  sudo rm -rf "$target"
+  sudo cp -a /opt/cuda "$target"
+  if [ ! -x "$target/bin/nvcc" ]; then
+    echo "Error: verification failed ($target/bin/nvcc missing); leaving /opt/cuda intact." >&2
+    exit 1
+  fi
+  sudo rm -rf /opt/cuda
+  sudo ln -s "$target" /opt/cuda
+  CUDA_DIR="$target"
+  ensure_cuda_path
 }
 
 ensure_yarn4() {
@@ -141,7 +177,14 @@ preflight_check() {
     if [ -t 0 ] && command -v pacman >/dev/null 2>&1; then
       read -r -p "Install Arch 'cuda' package now via sudo pacman -S --needed cuda? [y/N]: " ans
       if [[ "$ans" =~ ^[Yy]$ ]]; then
+        if [ -z "$CUDA_DIR" ]; then
+          read -r -p "Custom CUDA install path (e.g. /mnt/hdd/cuda) [leave blank for /opt/cuda]: " custom_cuda_dir
+          [ -n "$custom_cuda_dir" ] && CUDA_DIR="$custom_cuda_dir"
+        fi
         sudo pacman -S --needed cuda
+        if [ -n "$CUDA_DIR" ] && [ "$CUDA_DIR" != "/opt/cuda" ]; then
+          relocate_cuda_to_dir "$CUDA_DIR"
+        fi
         ensure_cuda_path
       fi
     fi

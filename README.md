@@ -102,6 +102,7 @@ cd <your-repo>
 | `--update-app` | Rebuilds only `web-app` and `Jan-Desktop` and replaces the installed binary while preserving `~/.local/lib/jan-victus/resources/bin/`. |
 | `--update-engine` | Rebuilds only `jan-llama-worker` (`sm_89` CUDA + Raptor Lake) and stages it directly into `~/.local/lib/jan-victus/resources/bin/`. |
 | `--build-dir=<path>` | Places temporary CMake, Cargo `target/`, Yarn cache, and `TMPDIR` files under `<path>` (recommended to keep heavy build writes off your primary SSD). |
+| `--cuda-dir=<path>` | Uses an existing CUDA Toolkit at `<path>`, or relocates the Arch `cuda` package there (symlinking `/opt/cuda -> <path>`) when installing via `pacman`. |
 | `--skip-build` | Skips compilation and installs already-built artifacts. |
 | `--uninstall` | Removes binaries and desktop integration with interactive user-data options (keep all data, selective cleanup, or full purge). |
 
